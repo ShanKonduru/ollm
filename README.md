@@ -16,7 +16,10 @@ oLLM is a lightweight Python library for large-context LLM inference, built on t
 
 <p dir="auto"><em>Latest updates (0.4.2)</em> 🔥</p>
 <ul dir="auto">
-<li><b>🪟 Windows Compatibility:</b> Added full Windows support with CPU fallback mode for Python 3.13</li>
+<li><b>� OOP Model Testing Framework:</b> New object-oriented testing system with ModelTester class for easy model comparison</li>
+<li><b>🚀 Interactive Launcher:</b> Menu-driven testing interface with launcher.py for quick model evaluation</li>
+<li><b>⚙️ Automatic Configuration:</b> Smart model configuration based on size and CPU/GPU capabilities</li>
+<li><b>�🪟 Windows Compatibility:</b> Added full Windows support with CPU fallback mode for Python 3.13</li>
 <li><b>🔧 Dependency Fallbacks:</b> Graceful fallbacks for flash-attention (to eager attention) and kvikio (to standard file loading)</li>
 <li><b>⚡ CPU Mode:</b> Run models entirely on CPU when CUDA is unavailable (slower but functional)</li>
 <li>.safetensor files are now read without `mmap` so they no longer consume RAM through page cache</li>
@@ -48,11 +51,60 @@ How do we achieve this:
 - FlashAttention-2 with online softmax. Full attention matrix is never materialized. 
 - Chunked MLP. Intermediate upper projection layers may get large, so we chunk MLP as well 
 ---
-Typical use cases include:
-- Analyze contracts, regulations, and compliance reports in one pass
-- Summarize or extract insights from massive patient histories or medical literature
-- Process very large log files or threat reports locally
-- Analyze historical chats to extract the most common issues/questions users have
+## Real-World Applications & Use Cases
+
+High-context LLMs excel in scenarios requiring analysis of extensive documents and maintaining long conversation history. Here are key applications:
+
+### 📊 **Business & Enterprise**
+- **Legal Document Analysis**: Review 200+ page contracts, M&A agreements, and regulatory filings in one pass
+- **Financial Research**: Analyze annual reports, 10-K filings, and market research documents (50-100k tokens)
+- **Due Diligence**: Process entire data rooms of documents for investment decisions
+- **Compliance Auditing**: Review complete policy manuals and regulatory frameworks
+- **Strategic Planning**: Analyze competitive intelligence across multiple industry reports
+
+### 🏥 **Healthcare & Research**
+- **Medical Literature Review**: Synthesize findings from multiple research papers and clinical trials
+- **Patient History Analysis**: Process comprehensive medical records spanning years of treatment
+- **Drug Discovery**: Analyze extensive research data and clinical trial results
+- **Genomic Research**: Process large-scale genomic data with contextual analysis
+- **Medical Coding**: Review complete patient charts for accurate ICD-10 coding
+
+### 🛡️ **Cybersecurity & IT**
+- **Threat Intelligence**: Analyze massive log files and security reports for pattern detection
+- **Incident Response**: Process weeks of system logs to trace attack vectors
+- **Vulnerability Assessment**: Review comprehensive security audit reports
+- **Forensic Analysis**: Examine complete digital evidence chains
+- **SOC Operations**: Correlate events across multiple security tools and timeframes
+
+### 💬 **Customer Service & Support**
+- **Conversation Analysis**: Review months of customer support interactions for insights
+- **Knowledge Base Creation**: Process entire product documentation libraries
+- **Escalation Analysis**: Understand complex customer issues across multiple touchpoints
+- **Training Material Development**: Synthesize best practices from historical support cases
+
+### 🔬 **Research & Academia**
+- **Literature Synthesis**: Comprehensive meta-analysis across hundreds of research papers
+- **Grant Proposal Review**: Analyze extensive research proposals and supporting documentation
+- **Dissertation Support**: Process large volumes of academic sources and references
+- **Competitive Analysis**: Review comprehensive patent portfolios and prior art
+
+### 🏛️ **Government & Public Sector**
+- **Policy Analysis**: Review complete legislative packages and regulatory impact assessments
+- **Intelligence Analysis**: Process classified reports and intelligence briefings
+- **Public Records Review**: Analyze extensive FOIA requests and government documentation
+- **Emergency Response**: Coordinate information across multiple agencies and departments
+
+### 📈 **Content & Media**
+- **Market Research**: Synthesize insights from extensive consumer research and surveys
+- **Content Strategy**: Analyze performance across large content libraries
+- **Editorial Research**: Process comprehensive source material for investigative journalism
+- **Competitive Intelligence**: Monitor and analyze extensive competitor communications
+
+### **Key Advantages Over Traditional Methods:**
+- **No Context Loss**: Maintain full context across entire documents
+- **Local Processing**: Keep sensitive data on-premises
+- **Cost Effective**: No per-token API charges for large documents
+- **Customizable**: Fine-tune for specific industry terminology and requirements
 ---
 Supported **Nvidia GPUs**: Ampere (RTX 30xx, A30, A4000,  A10),  Ada Lovelace (RTX 40xx,  L4), Hopper (H100), and newer. **CPU mode** supported for systems without CUDA.
 
@@ -141,6 +193,56 @@ PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python example.py
 ```batch
 python example_cpu.py
 ```
+
+### 🧪 **OOP-Based Model Testing (New!)**
+
+For easy testing of different models, we now provide an object-oriented testing framework:
+
+#### **Quick Interactive Testing:**
+```batch
+python launcher.py
+```
+Interactive menu with options to:
+- Quick test any model
+- Compare multiple models  
+- Interactive Q&A mode
+- Benchmark testing
+
+#### **Programmatic Usage:**
+```python
+from model_tester import ModelTester
+
+# Test any model with automatic configuration
+tester = ModelTester("llama3-1B-chat", device="cpu")
+if tester.load_model():
+    response = tester.quick_test("What are the first 3 planets?")
+    
+    # Custom questions with different settings
+    response = tester.generate_response(
+        system_message="You are an astronomy expert",
+        user_message="Why is Mars red?",
+        max_tokens=75  # Override model defaults
+    )
+    
+    # Benchmark multiple questions
+    questions = ["Name 3 planets", "What is gravity?", "How many moons does Earth have?"]
+    results = tester.benchmark_test(questions)
+```
+
+#### **Model Comparison:**
+```python
+# Compare multiple models on the same question
+ModelTester.compare_models(
+    models=["llama3-1B-chat", "llama3-3B-chat"],
+    test_question="What is artificial intelligence?"
+)
+```
+
+#### **Available Test Files:**
+- `model_tester.py` - Main ModelTester class with automatic model configuration
+- `launcher.py` - Interactive launcher with menu options
+- `example_usage.py` - Usage examples and patterns
+- `config.py` - Customizable settings and test questions
 
 ## Windows Support
 
