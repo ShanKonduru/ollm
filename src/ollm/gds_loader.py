@@ -2,7 +2,13 @@ import json, os, time, math, re
 import torch
 from torch.utils.dlpack import from_dlpack
 import cupy as cp
-import kvikio
+try:
+    import kvikio
+    KVIKIO_AVAILABLE = True
+except ImportError:
+    print("WARNING: kvikio not available - some GPU I/O optimizations disabled")
+    kvikio = None
+    KVIKIO_AVAILABLE = False
 #from safetensors.torch import safe_open, load_file
 import struct
 
@@ -40,6 +46,45 @@ class GDSWeights:
 			return self.load_from_disk_to_cuda(path, shape, dtype)
 
 	def load_from_disk_to_cuda(self, path, shape, dtype): #str, list, str
+		if not KVIKIO_AVAILABLE:
+			# Fallback to standard file loading when kvikio is not available
+			print("Using fallback file loading (slower than kvikio)")
+			# Load to CPU first, then move to target device
+			with open(path, 'rb') as f:
+				data = f.read()
+			
+			# Map cupy dtypes to numpy dtypes for CPU loading
+			dtype_map_cpu = {
+				cp.float16: 'float16',
+				cp.float32: 'float32', 
+				cp.float64: 'float64'
+			}
+			
+			cp_dtype = DTYPE_MAP[dtype]
+			n_elems = 1
+			for s in shape:
+				n_elems *= s
+			
+			# Create numpy array from bytes
+			import numpy as np
+			if cp_dtype in dtype_map_cpu:
+				np_dtype = dtype_map_cpu[cp_dtype]
+			else:
+				np_dtype = 'float32'  # fallback
+				
+			np_array = np.frombuffer(data, dtype=np_dtype).reshape(shape)
+			
+			# Convert directly to torch tensor on the target device
+			import torch
+			if hasattr(self, 'device'):
+				device = self.device
+			else:
+				device = 'cpu'  # Force CPU if device not set
+				
+			t = torch.from_numpy(np_array.copy()).to(device)
+			return t
+		
+		# Original kvikio implementation
 		cp_dtype = DTYPE_MAP[dtype]
 		n_elems = 1
 		for s in shape:
