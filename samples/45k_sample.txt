@@ -1405,14 +1405,14 @@ Complexity (number of disks)
 Initial State
 [1, 0, 2]
 
-extract moves from thoughts  [2, 0, 1]
+extract moves from thoughts [2, 0, 1]
 
 [1, 2, 1]
 
 (for analysis)
 [3, 0, 2]
 Middle State
-extract final answer 
+extract final answer
 (for measuring accuracy)
 Target State
 20,000
@@ -1441,7 +1441,7 @@ Accuracy (%)
 Response Length (Tokens)
 <think>
 
-Move disk 1 from peg 0 to peg 2 ...  
+Move disk 1 from peg 0 to peg 2 ... 
 moves = [
 
 [1, 0, 2],

@@ -24,6 +24,9 @@ DTYPE_MAP = {
 }
 
 class GDSWeights:
+	# Class variable to track if fallback message has been shown
+	_fallback_message_shown = False
+	
 	def __init__(self, path: str, device="cuda:0"):
 		self.path = path #<model_dir>/gds_export/
 		manifest_path = os.path.join(path, 'manifest.json')
@@ -47,8 +50,11 @@ class GDSWeights:
 
 	def load_from_disk_to_cuda(self, path, shape, dtype): #str, list, str
 		if not KVIKIO_AVAILABLE:
-			# Fallback to standard file loading when kvikio is not available
-			print("Using fallback file loading (slower than kvikio)")
+			# Show fallback message only once per class
+			if not GDSWeights._fallback_message_shown:
+				print("WARNING: Using fallback file loading (slower than kvikio)")
+				GDSWeights._fallback_message_shown = True
+			
 			# Load to CPU first, then move to target device
 			with open(path, 'rb') as f:
 				data = f.read()
