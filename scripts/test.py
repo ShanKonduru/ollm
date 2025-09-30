@@ -2,25 +2,45 @@ from ollm import Inference, file_get_contents
 from ollm.gds_loader import GDSWeights, MoEWeightsLoader, MoEWeightsLoader2, Gemma3Loader
 from ollm.utils import Stats
 from ollm.kvcache import KVCache
-from ollm.gpt_oss import MyGptOssForCausalLM
 from ollm import gpt_oss, gds_loader, llama, qwen3_next, gemma3
-
-import torch, os, time
+import torch, os, time, requests
 from datetime import datetime
-from transformers import AutoTokenizer, TextStreamer, DynamicCache
-
+from transformers import AutoTokenizer, AutoProcessor, TextStreamer, DynamicCache
 
 def ini_model(model_id):
 	if model_id=="qwen3-next-80B":
 		o, CausalLM = qwen3_next, qwen3_next.MyQwen3NextForCausalLM
 		o.loader = MoEWeightsLoader2(model_dir, device=device)
-	elif model_id=="gemma3-12B":
+	elif model_id=="gemma3-12B-text":
 		o, CausalLM = gemma3, gemma3.MyGemma3ForCausalLM
+		o.loader = Gemma3Loader(model_dir, device=device)
+	elif model_id=="gemma3-12B":
+		o, CausalLM = gemma3, gemma3.MyGemma3ForConditionalGeneration
 		o.loader = Gemma3Loader(model_dir, device=device)
 
 	stats = Stats()
 	o.stats, gds_loader.stats = stats, stats
 	return (o, CausalLM)
+
+
+def inference_image():
+	processor = AutoProcessor.from_pretrained(model_dir)
+	messages = [
+	    {"role": "system","content": [{"type": "text", "text": "You are a helpful assistant."}]},
+	    {
+	        "role": "user",
+	        "content": [
+	            {"type": "image", "image": "https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/bee.jpg"},
+	            {"type": "text", "text": "Describe this image in detail."}
+	        ]
+	    }
+	]
+	input_ids = processor.apply_chat_template(messages, add_generation_prompt=True, tokenize=True, return_dict=False, return_tensors="pt").to(device)
+	text_streamer = TextStreamer(tokenizer, skip_prompt=True, skip_special_tokens=False)
+	with torch.inference_mode():
+		outputs = model.generate(input_ids=input_ids, max_new_tokens=max_new_tokens, do_sample=False, past_key_values=None, use_cache=True, streamer=text_streamer).detach().cpu()
+		answer = tokenizer.decode(outputs[0][input_ids.shape[-1]:], skip_special_tokens=False)
+		print(answer)
 
 
 def inference_chat():
@@ -46,10 +66,10 @@ if __name__=="__main__":
 	print("loading", model_dir)
 	o, CausalLM = ini_model(model_id)
 	tokenizer = AutoTokenizer.from_pretrained(model_dir)
-	model = CausalLM.from_pretrained(model_dir, torch_dtype=torch.bfloat16, device_map="cpu", use_cache=True, low_cpu_mem_usage=True, ignore_mismatched_sizes=True, attn_implementation="flash_attention_2")
+	model = CausalLM.from_pretrained(model_dir, torch_dtype=torch.bfloat16, device_map="cpu", low_cpu_mem_usage=True, ignore_mismatched_sizes=True, attn_implementation="flash_attention_2")
 	#model.clean_layers_weights()
 	#model.offload_layers_to_gpu_cpu(gpu_layers_num=48, cpu_layers_num=0)
 	#model.offload_layers_to_cpu(layers_num=6)
 	model.eval()
 	model.to(device)	
-	inference_chat()
+	inference_image()
